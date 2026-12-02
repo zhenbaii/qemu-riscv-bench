@@ -6,3 +6,11 @@ __pycache__/
 *.so
 /experiments/*.local.yml
 /.venv/
+/vector/runs/
+/vector/.workflow.lock
+/vector/.run-bench.lock
+/vector/bench
+/vector/*.o
+/vector/bench.disassembly
+/vector/bench.sha256
+/vector/compiler-version.txt

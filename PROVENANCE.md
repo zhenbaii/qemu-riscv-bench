@@ -25,3 +25,13 @@ The recorded QEMU v2 revision is an AI-assisted local research implementation,
 not an upstream contribution or an upstream commit. This repository's results
 do not attest to upstream acceptance or a developer certificate of origin for
 that implementation.
+
+The integer RVV array suite in `vector/` was prepared on 2026-12-02 with
+AI-assisted development. Its six kernels, scalar reference, build script and
+measurement harness are original benchmark code under this repository's MIT
+license. No implementation from STREAM, PolyBench or RiVEC was copied; those
+projects informed the measurement design only. The complete source is included
+so a checkout does not depend on a private experiment workspace or prebuilt
+guest program. This is independently published research infrastructure, not a
+contribution to the QEMU source tree. Benchmark timings do not certify the
+provenance or upstream eligibility of the QEMU patches being measured.

@@ -1,0 +1,18 @@
+schema: 1
+name: rvv-integer
+runner: vector-kernels
+workloads: [vector-kernels]
+reference: baseline
+qemu:
+  baseline:
+    path: null
+  candidate:
+    path: null
+host:
+  affinity: [2]
+build:
+  cross_cc: riscv64-linux-gnu-gcc-14
+measurement:
+  case: standard
+storage:
+  data_dir: ../data

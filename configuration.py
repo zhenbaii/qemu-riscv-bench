@@ -95,6 +95,18 @@ def documents(directory=WORKLOADS) -> dict:
                 raise ValueError(f'{path}: args must be a list of strings')
             if not isinstance(value.get('expected_stdout'), str):
                 raise ValueError(f'{path}: expected_stdout must be a string')
+        elif value.get('kind') == 'vector-kernels':
+            only_keys(value, ('schema', 'id', 'kind', 'source', 'protocol'), str(path))
+            source = value.get('source')
+            protocol = value.get('protocol')
+            only_keys(source, ('path', 'description'), f'{path}: source')
+            only_keys(protocol, ('path', 'version'), f'{path}: protocol')
+            for entry, key in [(source, 'path'), (source, 'description'),
+                               (protocol, 'path'), (protocol, 'version')]:
+                if not isinstance(entry.get(key), str) or not entry[key].strip():
+                    raise ValueError(f'{path}: vector source/protocol fields must be nonempty strings')
+            if Path(protocol['path']).suffix != '.json':
+                raise ValueError(f'{path}: vector protocol.path must name a JSON file')
         elif value.get('kind') == 'micro':
             only_keys(value, ('schema', 'id', 'kind', 'runner', 'cpu', 'source', 'cases'), str(path))
             if value.get('runner') not in ('vsetivli', 'vsetvli') or not isinstance(value.get('cpu'), str):

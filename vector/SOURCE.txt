@@ -1,0 +1,55 @@
+RVV integer vector kernel prototype — local original experiment.
+AI-assisted independent benchmark, published for reproducibility; not a QEMU upstream contribution.
+
+The C source, interface, and build script are newly authored for this local
+experiment. No upstream benchmark implementation was copied. The protocol
+uses general benchmark principles discussed in this workspace: immutable
+inputs, real array load/store, independent scalar checking, separate timing
+and diagnostics, reproducible compilation, and identical guest binaries.
+Existing local dedicated-test code was inspected for toolchain conventions;
+this prototype does not use its repeated-register assembly loop.
+
+Interface:
+  bench KERNEL N STAGES ROW_LENGTH REPETITIONS WARMUPS
+  KERNEL is macc, nmsac, madd, nmsub, horner, or dot8.
+  N, STAGES, ROW_LENGTH, REPETITIONS must be positive; WARMUPS may be zero.
+  STAGES controls Horner depth (normal protocol: 8). Dot8 always uses 8 taps.
+
+All arrays and operations use uint32_t, with defined modulo-2^32 results.
+This is neither floating-point arithmetic nor widening/saturating DSP.
+Each kernel overwrites all N outputs from immutable initialized inputs:
+  macc:   c[i] + a[i]*b[i]
+  nmsac:  c[i] - a[i]*b[i]
+  madd:   c[i]*a[i] + b[i]
+  nmsub:  b[i] - c[i]*a[i]
+  horner: y=c[i]; for k in [0,STAGES): y=y*a[i]+coeff[k]
+  dot8:   c[i] + sum(k=0..7, a[k*N+i]*b[k*N+i])
+Horner coefficients are runtime-initialized scalars explicitly broadcast to
+vector registers before vmadd.vv. The compiler output must still be audited
+for actual target instruction selection before attributing performance.
+
+Only kernels.c uses RVV intrinsics, with SEW32 and LMUL1. Every row is
+strip-mined independently by vsetvl; short rows are not combined. The normal
+row_length is N. row_length=3 gives VL<=3, below VLMAX=4 at VLEN128.
+
+Kernel functions are noinline and compiled in a separate translation unit
+with -O3, no LTO. main.c and the independent scalar.c oracle use -O2 with
+both tree and SLP vectorization disabled. The executable is statically linked.
+
+Each process allocates and initializes fixed-seed input data and computes
+the independent full scalar reference outside timing. It then calls the
+same kernel/shape WARMUPS times in that process, so translation blocks are
+warm for the measured calls. Memory compiler barriers surround the timer
+boundaries. total_ns covers REPETITIONS calls, including row traversal,
+vsetvl, kernel loads/stores/arithmetic and function/loop overhead, but excludes
+initialization, reference computation, warmups, complete output comparison,
+checksum, and printing. Each repetition computes the same output from fixed
+inputs; checksum does not depend on REPETITIONS or WARMUPS.
+
+Successful stdout is exactly one JSON record. Failed validation prints to
+stderr and exits nonzero. The checksum is 64-bit FNV-1a over little-endian
+bytes of every output element, after exact per-element equality checking.
+
+Build with bash build.sh. RISCV_CROSS_CC may override the default
+riscv64-linux-gnu-gcc-14. Build artifacts include compiler-version.txt,
+bench.disassembly, and bench.sha256.

@@ -1,0 +1,4 @@
+schema: 1
+stages:
+  - config: rvv-integer-smoke.yml
+    heading: RVV vector workflow smoke check (not a performance measurement)

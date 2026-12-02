@@ -1,0 +1,14 @@
+schema: 1
+name: vector-kernels-example
+runner: vector-kernels
+workloads: [vector-kernels]
+reference: baseline
+qemu:
+  baseline:
+    path: null
+  candidate:
+    path: null
+host:
+  affinity: [2]
+measurement:
+  case: standard

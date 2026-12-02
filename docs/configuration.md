@@ -114,7 +114,7 @@ paths. The tracked examples contain no QEMU paths or machine-specific core IDs.
 | --- | --- |
 | `schema` | Required integer `1` |
 | `name` | Experiment name stored with the results |
-| `runner` | `packages`, `programs`, `vsetvli`, or `vsetivli` |
+| `runner` | `packages`, `programs`, `vsetvli`, `vsetivli`, or `vector-kernels` |
 | `workloads` | Package IDs, guest-program IDs, or the matching micro suite ID |
 | `reference` | QEMU label used for comparison, independent of mapping order |
 | `qemu` | Mapping of labels to `path` and optional full `commit` SHA40 |
@@ -169,6 +169,20 @@ Unknown configuration keys and duplicate YAML mapping keys are rejected.
 
 Use `python3 run.py --help`, `python3 vsetvli.py --help`, or
 `python3 microbench.py --help` for the corresponding runner's options.
+
+### Fixed RVV integer array kernels
+
+Use `runner: vector-kernels`, `workloads: [vector-kernels]`, and
+`measurement.case: standard` or `smoke`. The `rvv-integer` and
+`rvv-integer-smoke` recipes use these profiles through the existing
+`reproduce.sh BASELINE_COMMIT PATCHED_COMMIT --recipe NAME` interface.
+The standard profile fixes 40 cases and six alternating pairs; smoke performs
+16 small/control cases with one pair and cannot support performance conclusions.
+The preview includes the full matrix and versioned protocol. Runtime uses one
+logical host CPU, two verified QEMU builds, and the same freshly built guest.
+Only kernel execution is timed; initialization, scalar checking and in-process
+warmup are outside the timer. Results live under `data/vector-kernels/`.
+See [the complete vector workflow](../vector/README.txt).
 
 ## Host affinity
 

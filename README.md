@@ -23,6 +23,18 @@ python3 -m pip install -r requirements.txt
 ./reproduce.sh BASELINE_COMMIT PATCHED_COMMIT --recipe recipe-name
 ```
 
+The vector array suite uses the same entry point with `--recipe rvv-integer`.
+Use `--recipe rvv-integer-smoke` for workflow/correctness checks only, or add
+`--dry-run` to preview without building or measuring. Intact recorded default
+native/static QEMU builds are verified and reused; missing builds are prepared
+serially and require a clean QEMU source tree. The vector suite requires one
+logical CPU. See the [vector protocol and workflow](vector/README.txt).
+All vector workload C sources, the scalar oracle and the build/measurement
+scripts are included in [`vector/`](vector/). This suite needs a host RISC-V
+GCC 14 cross toolchain with RVV intrinsics, static RISC-V Linux libc and
+`riscv64-linux-gnu-objdump`; it does not use the package runner's guest-compiler
+bootstrap. Both QEMU commits must be available in the selected QEMU checkout.
+
 Replace `recipe-name` with a filename from [`recipes/`](recipes/) without
 the `.yml` extension. The launcher builds both QEMUs and runs the selected recipe.
 Add `--dry-run` to preview the plan or `--affinity CPU` to override its CPU affinity.

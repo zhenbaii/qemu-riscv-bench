@@ -1,0 +1,4 @@
+schema: 1
+stages:
+  - config: rvv-integer.yml
+    heading: RVV integer vector kernels (fixed protocol)

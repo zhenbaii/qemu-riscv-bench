@@ -1,0 +1,9 @@
+schema: 1
+id: vector-kernels
+kind: vector-kernels
+source:
+  path: ../../vector
+  description: Original local uint32 RVV array kernels with independent scalar validation; AI-assisted local experiment only.
+protocol:
+  path: ../../vector/protocol.json
+  version: rvv-integer

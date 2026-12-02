@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "version": "rvv-integer",
+  "description": "Fixed local QEMU RVV integer array kernel workflow; source frozen from 2026-12-02 prototype.",
+  "default_baseline_commit": "fae886567b48c672977acde6b775dd7e2d2121c1",
+  "element_type": "uint32_t",
+  "sew": 32,
+  "lmul": "m1",
+  "workload_sources_sha256": {
+    "main.c": "f051cb3b0d8a4990324f29a28168348d1fdfd118b412b9ad82dc78345a40e5a9",
+    "kernels.c": "1dc3b305aeb0f687723ea79b98431b513e4299c02fd288d8a21a39881bf05fd6",
+    "kernels.h": "5a03844e69df6bb40335fbf133c01ef22f584670b50dd15bebc4cfdee1e6cea8",
+    "scalar.c": "d773463524bb7e69466a8fe29f5eb226b5fdeeaceea6dd82b4f350c530793989",
+    "build.sh": "247bf9b0c0271ba4134916e513cdadba31acee8eb416a155db2f530461834d28",
+    "SOURCE.txt": "2c644848fd7c3ee4827b888aa79abe3ff06b62852db1434e87fe4ec3b806c590"
+  },
+  "profiles": {
+    "standard": {
+      "kernels": [
+        "macc",
+        "nmsac",
+        "madd",
+        "nmsub",
+        "horner",
+        "dot8"
+      ],
+      "vlens": [
+        128,
+        256
+      ],
+      "stages": 8,
+      "warmups": 2,
+      "no_short_rows": false,
+      "sizes": [
+        4096,
+        65539,
+        1048576
+      ],
+      "pairs": 6,
+      "target_seconds": 0.15
+    },
+    "smoke": {
+      "kernels": [
+        "macc",
+        "nmsac",
+        "madd",
+        "nmsub",
+        "horner",
+        "dot8"
+      ],
+      "vlens": [
+        128,
+        256
+      ],
+      "stages": 8,
+      "warmups": 2,
+      "no_short_rows": false,
+      "sizes": [
+        19
+      ],
+      "pairs": 1,
+      "target_seconds": 0.005
+    }
+  },
+  "policy": {
+    "input_seed": "0x243f6a8885a308d3",
+    "timing": "complete kernel only, same-process warmup; setup/reference/validation excluded",
+    "samples": "retain all successful observations, no outlier removal",
+    "smoke": "workflow and correctness check only, no performance conclusions",
+    "known_limitation": "Small nmsac arrays exhibited two timing clusters; retain raw observations and do not interpret the median as stable per-run behavior."
+  }
+}

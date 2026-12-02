@@ -14,7 +14,8 @@ import sys
 
 import configuration as config
 
-MODULES = {'packages': 'run', 'vsetvli': 'vsetvli', 'vsetivli': 'microbench', 'programs': 'programs'}
+MODULES = {'packages': 'run', 'vsetvli': 'vsetvli', 'vsetivli': 'microbench',
+           'programs': 'programs', 'vector-kernels': 'vector_kernels'}
 SECTIONS = {
     'host': {'affinity'},
     'build': {'cross_cc', 'compiler', 'bootstrap_jobs', 'guest_cc1', 'guest_sysroot',
@@ -157,11 +158,14 @@ def resolve(argv=None):
     args.qemu_commit = [f'{label}={value["commit"]}' for label, value in configured if value.get('commit')]
     args.reference = reference
     affinity = common.affinity if common.affinity is not None else document.get('host', {}).get('affinity')
+    if affinity is None:
+        affinity = getattr(module, 'DEFAULT_AFFINITY', None)
     if affinity == 'auto':
         affinity = [min(os.sched_getaffinity(0))]
     requested = config.parse_affinity(affinity)
     args.affinity = ','.join(map(str, sorted(requested))) if requested is not None else None
     args.experiment_record = record
+    details = module.plan_details(args) if hasattr(module, 'plan_details') else {}
     selected = getattr(args, runner) if kind else [runner]
     plan = config.manifest(args, [], selected,
                            dict(requested=sorted(requested) if requested is not None else None,
@@ -170,6 +174,8 @@ def resolve(argv=None):
                 qemu=[dict(label=label, **value) for label, value in qemus.items()],
                 reference=reference or next(iter(qemus), None),
                 note='Dry-run does not inspect/execute QEMU binaries or apply affinity; runtime records actual identities and effective mask.')
+    if details:
+        plan['runner_plan'] = details
     return dict(action=plan['action'], plan=plan, module=module, args=args)
 
 

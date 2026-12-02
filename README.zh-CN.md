@@ -24,8 +24,26 @@ python3 -m pip install -r requirements.txt
 ```
 
 把 `recipe-name` 换成 [`recipes/`](recipes/) 下去掉 `.yml` 后缀的文件名。
-脚本会构建两份 QEMU，并运行所选 recipe。加 `--dry-run` 可预览，
+脚本会核验并复用已有默认 native/static 构建，缺少时串行构建两份 QEMU，
+然后运行所选 recipe。需要构建时源码树必须干净；已有匹配构建时无需切换源码。
+加 `--dry-run` 可预览，
 用 `--affinity CPU` 可覆盖 recipe 的绑核设置。
+
+向量数组计算也使用同一个入口：
+
+```sh
+./reproduce.sh BASELINE_COMMIT PATCHED_COMMIT --recipe rvv-integer
+./reproduce.sh BASELINE_COMMIT PATCHED_COMMIT --recipe rvv-integer-smoke
+```
+
+`rvv-integer` 固定运行六个整数数组内核、三档长度、两种 VLEN 及短行对照，
+共 40 组；`rvv-integer-smoke` 仅检查流程和正确性，不用于性能结论。
+向量流程使用单个逻辑 CPU，每次保存独立的源码、负载、版本与原始样本。
+具体计时范围和限制见 [向量流程说明](vector/README.txt)。
+负载 C 源码、独立标量校验和构建/测量脚本均包含在仓库的 [`vector/`](vector/) 中。
+需要安装支持 RVV intrinsics 的 RISC-V GCC14 交叉工具链、RISC-V Linux 静态 libc
+以及 `riscv64-linux-gnu-objdump`；这套负载不使用通用构建测试的 guest 编译器下载流程。
+基线和补丁两个 QEMU 提交都需要已经存在于选定的 QEMU checkout 中。
 
 ## 使用已有的 QEMU 二进制
 

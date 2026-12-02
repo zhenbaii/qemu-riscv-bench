@@ -1,0 +1,18 @@
+schema: 1
+name: rvv-integer-smoke
+runner: vector-kernels
+workloads: [vector-kernels]
+reference: baseline
+qemu:
+  baseline:
+    path: null
+  candidate:
+    path: null
+host:
+  affinity: [2]
+build:
+  cross_cc: riscv64-linux-gnu-gcc-14
+measurement:
+  case: smoke
+storage:
+  data_dir: ../data
