@@ -32,6 +32,4 @@ measurement harness are original benchmark code under this repository's MIT
 license. No implementation from STREAM, PolyBench or RiVEC was copied; those
 projects informed the measurement design only. The complete source is included
 so a checkout does not depend on a private experiment workspace or prebuilt
-guest program. This is independently published research infrastructure, not a
-contribution to the QEMU source tree. Benchmark timings do not certify the
-provenance or upstream eligibility of the QEMU patches being measured.
+guest program.

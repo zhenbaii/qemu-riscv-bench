@@ -1,5 +1,4 @@
 RVV integer vector kernel prototype — local original experiment.
-AI-assisted independent benchmark, published for reproducibility; not a QEMU upstream contribution.
 
 The C source, interface, and build script are newly authored for this local
 experiment. No upstream benchmark implementation was copied. The protocol

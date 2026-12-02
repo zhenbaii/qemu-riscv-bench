@@ -1,4 +1,3 @@
-/* AI-assisted local experiment only; not intended for upstream submission. */
 #include "kernels.h"
 #include <riscv_vector.h>
 

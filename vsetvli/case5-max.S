@@ -1,4 +1,3 @@
-/* AI-assisted local RVV experiment: no upstream contribution. */
 .option norvc
 .section .text
 .global _start

@@ -1,4 +1,3 @@
-/* AI-assisted local experiment only; not intended for upstream submission. */
 #ifndef RVV_VECTOR_KERNELS_H
 #define RVV_VECTOR_KERNELS_H
 

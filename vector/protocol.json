@@ -7,12 +7,12 @@
   "sew": 32,
   "lmul": "m1",
   "workload_sources_sha256": {
-    "main.c": "f051cb3b0d8a4990324f29a28168348d1fdfd118b412b9ad82dc78345a40e5a9",
-    "kernels.c": "1dc3b305aeb0f687723ea79b98431b513e4299c02fd288d8a21a39881bf05fd6",
-    "kernels.h": "5a03844e69df6bb40335fbf133c01ef22f584670b50dd15bebc4cfdee1e6cea8",
-    "scalar.c": "d773463524bb7e69466a8fe29f5eb226b5fdeeaceea6dd82b4f350c530793989",
+    "main.c": "32a2a952c56a1e2db78c1ea570da1c60e6aa987e019e0322fdc36dea7aea417d",
+    "kernels.c": "fa35ccf44e5473bb18587afc0f4f41759e5fafef32cfc76aca68eb4656ff95c5",
+    "kernels.h": "c17934155144c1f016d2b53b942e3b72c257d8affb7bc6e3a561315271cf084c",
+    "scalar.c": "dd9038110760c221fc03c2fd059cffdab65adeb9960822f00655a900ac04d08b",
     "build.sh": "247bf9b0c0271ba4134916e513cdadba31acee8eb416a155db2f530461834d28",
-    "SOURCE.txt": "2c644848fd7c3ee4827b888aa79abe3ff06b62852db1434e87fe4ec3b806c590"
+    "SOURCE.txt": "f7235a8f53e7cbb854ed7fb8978c8374ef1f75a9a6bb93642abdae40531e8cf3"
   },
   "profiles": {
     "standard": {

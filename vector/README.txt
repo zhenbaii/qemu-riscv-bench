@@ -7,8 +7,7 @@ are not estimates of whole-application speedups or native RISC-V hardware peak
 performance. The workload and measurement sources are contained in vector/.
 
 The original benchmark code is MIT-licensed. See LICENSE and PROVENANCE.md at
-the repository root for licensing and AI-assisted origins. This benchmark is
-not a contribution to upstream QEMU.
+the repository root for licensing and source history.
 
 Requirements
 

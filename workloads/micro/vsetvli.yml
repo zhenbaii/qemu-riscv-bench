@@ -11,7 +11,7 @@ cases:
     summed: true
     mode: max
     kind: single
-    source_sha256: baf61a19dba3e8a13c8b2e7b9aef77d026407862674fc6035f7c7d1a98c599e5
+    source_sha256: 76479bde588b3099f58a370540bfa7016da34a102f8c798bfe635e8658f78338
   case3-small:
     lmul: mf4
     maximum: 4
@@ -19,7 +19,7 @@ cases:
     summed: true
     mode: alternating
     kind: single
-    source_sha256: 5a1e3895f9419f13f9eb9ef30f4c2bcd25a15bfd6fa6598075bc3bc0548aff9b
+    source_sha256: 63068bae1760fd0d6452d6d61270394bd15471f2a15533c11879e9015008d9d1
   case4-small:
     lmul: mf4
     maximum: 4
@@ -27,7 +27,7 @@ cases:
     summed: false
     mode: alternating
     kind: single
-    source_sha256: 382aaee1c4f16b0da8e9fc8481346b9a3c1f378e32d00bdbab1373020932ddcf
+    source_sha256: 94a64d8e6912de9b8996862c0e6e0ed7248e72fe3d5d83de03ec10a3274352c6
   case3-boundary8:
     lmul: mf2
     maximum: 8
@@ -35,7 +35,7 @@ cases:
     summed: true
     mode: alternating
     kind: split
-    source_sha256: 6f8e5e6ca3b607459ab7b178bf055aa2b37329afcca45327a6a293058fa2fac8
+    source_sha256: 54023caa3b88a77f983ad70d40c76448cc46943ab8dd47e189ae607b610e7c1a
   case3-large:
     lmul: m1
     maximum: 16
@@ -43,7 +43,7 @@ cases:
     summed: true
     mode: alternating
     kind: split
-    source_sha256: 7af7bb7cb7ea8acc5d63e96842c3957cb4558dab753ab2bb536ddb2336459571
+    source_sha256: cb37b88abdd596ad40aeab64b7153bfc64e453e91c60b00cc3ff8e21495386a6
   case1-register:
     lmul: mf4
     maximum: 4
@@ -51,7 +51,7 @@ cases:
     summed: true
     mode: alternating
     kind: lookup
-    source_sha256: ef4f5f06441feb407df3f5c93e64317d5032fa286a3df818aa07b0564a20c011
+    source_sha256: 6267edc8c50f4c5716b997612253179304da38e57188d87192402c12526ce2cb
   case2-x0-x0:
     lmul: mf4
     maximum: 4
@@ -59,7 +59,7 @@ cases:
     summed: false
     mode: keep
     kind: lookup
-    source_sha256: 4b10fa157fdd2f5ef8af4e0cfc02986b4d2ac256c4a98b78cb16bda08a0e4e02
+    source_sha256: f8b33076acad35412596d0182939f8955ffb1230d4bb8cb7929c2c2f53e5b70e
   scalar-control:
     lmul: null
     maximum: 4
@@ -67,4 +67,4 @@ cases:
     summed: false
     mode: scalar
     kind: control
-    source_sha256: 43d2557494d98b2dd572ba8dee3514f546cd5c0552ac5fbd7f431a15e9ff187d
+    source_sha256: 0f89045114caa047f467ac8f10e0e564f1102db2e9663cd6ae911a46305063ed

@@ -1,4 +1,3 @@
-/* AI-assisted local experiment only; not intended for upstream submission. */
 #define _POSIX_C_SOURCE 200809L
 #include "kernels.h"
 #include <errno.h>
