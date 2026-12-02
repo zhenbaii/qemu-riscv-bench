@@ -11,7 +11,7 @@
 3. Run correctness probes before measurements. Every vset loop execution is
    checked against a scalar/CSR/vector oracle. Package builds require emulated
    `cc1` invocations and validate their produced artifacts after timing.
-4. For `vsetvli.py`, calibrate all QEMUs in a case to a common iteration count
+4. For the `vsetvli` runner, calibrate all QEMUs in a case to a common iteration count
    whose fastest calibration execution exceeds the requested minimum. Every
    measurement is a fresh process; startup and initial translation are included.
    A sufficiently long loop reduces their relative contribution.
@@ -25,7 +25,7 @@
    variation to judge small differences and application workloads to measure
    application performance.
 7. Keep host-GDB, instruction tracing, and coverage runs out of performance
-   statistics. `vsetvli.py --perf` also executes separately after all timings.
+   statistics. The `vsetvli` runner's `--perf` also executes separately after all timings.
    The package runner's optional `--perf` measures an instrumented build; record
    that setting and compare like with like.
 8. A helper entry, a TB-state extraction call, a dispatcher entry, and a hash

@@ -28,8 +28,8 @@ definition. YAML is data, not executable shell code.
 
 `workloads/micro/vsetvli.yml` describes the eight fixtures and their assembly
 hashes. Each case declares `source.path`, resolved relative to that YAML file;
-the assembly lives in `workloads/micro/vsetvli/`, separate from the root
-`vsetvli.py` runner. `workloads/micro/vsetivli.yml` identifies the shared
+the assembly and its instruction-specific `runner.py` both live in
+`workloads/micro/vsetvli/`. `workloads/micro/vsetivli.yml` identifies the shared
 `microbench.S` source and two cases. The guest CPU requirement belongs to these
 fixed instruction fixtures; the vsetvli oracle uses VLEN 128. Oracle,
 calibration, and diagnostic logic remains in Python.
@@ -99,6 +99,32 @@ reuse another recipe and `stages` to add experiment files from `experiments/`.
 Included recipes run in the listed order before the recipe's own stages.
 Each included recipe runs once. The same baseline and candidate commits are
 used for all stages.
+
+Recipes only select experiments; they do not locate guest sources directly.
+Each experiment selects a `runner` and a list of workload IDs. `bench.py` maps
+runner names to Python modules through its explicit `MODULES` registry.
+`configuration.py` scans `workloads/**/*.yml` and indexes definitions by `id`;
+the selected runner reads the source location from the matching definition.
+For example:
+
+```text
+recipes/vsetvli-v1.yml
+  -> experiments/vsetvli-v1-program.yml
+       runner: programs, workloads: [vsetvli-chain]
+       -> programs.py
+       -> workloads/programs/vsetvli-chain.yml
+            source.path: vsetvli-chain.S (relative to this YAML)
+            -> workloads/programs/vsetvli-chain.S
+  -> experiments/vsetvli-v1-mail.yml
+       runner: packages, workloads: [lz4, zlib, sqlite]
+       -> run.py
+       -> workloads/packages/{lz4,zlib,sqlite}.yml (source URL and hash)
+```
+
+The recipe name does not imply a Python module of the same name. In particular,
+this recipe does not invoke the eight-case `vsetvli` runner. Selecting that
+runner in `experiments/vsetvli.example.yml` loads
+`workloads.micro.vsetvli.runner` instead.
 
 The supplied `vsetvli-v2` recipe only includes `vsetvli-v1`. The following
 example adds the optional lookup diagnostic in a custom recipe.
@@ -173,7 +199,7 @@ diagnostics:
 selected runner. Unsupported runner options are rejected by its argument parser.
 Unknown configuration keys and duplicate YAML mapping keys are rejected.
 
-Use `python3 run.py --help`, `python3 vsetvli.py --help`, or
+Use `python3 run.py --help`, `python3 -m workloads.micro.vsetvli.runner --help`, or
 `python3 microbench.py --help` for the corresponding runner's options.
 
 ### Fixed RVV integer array kernels

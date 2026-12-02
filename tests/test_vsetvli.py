@@ -7,7 +7,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import run
-import vsetvli
+from workloads.micro.vsetvli import runner as vsetvli
 
 
 class VsetvliTests(unittest.TestCase):

@@ -14,7 +14,7 @@ import sys
 
 import configuration as config
 
-MODULES = {'packages': 'run', 'vsetvli': 'vsetvli', 'vsetivli': 'microbench',
+MODULES = {'packages': 'run', 'vsetvli': 'workloads.micro.vsetvli.runner', 'vsetivli': 'microbench',
            'programs': 'programs', 'vector-kernels': 'vector_kernels'}
 SECTIONS = {
     'host': {'affinity'},

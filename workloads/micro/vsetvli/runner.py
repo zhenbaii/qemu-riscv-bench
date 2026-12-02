@@ -23,7 +23,8 @@ import configuration
 from measurement import summarize
 from toolchain import sha256, write_json
 
-HERE = Path(__file__).resolve().parent
+SOURCE = Path(__file__).resolve()
+ROOT = configuration.HERE
 WORKLOAD_RECORD = configuration.documents()['vsetvli']
 DEFINITION = WORKLOAD_RECORD['definition']
 CPU = DEFINITION['cpu']
@@ -237,15 +238,15 @@ def main(argv=None, *, prepared_args=None):
                   datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S.%fZ')).resolve()
         output.mkdir(parents=True, exist_ok=False)
         print('Results:', output, flush=True)
-        shutil.copy2(HERE / 'vsetvli.py', output / 'vsetvli.py')
-        shutil.copy2(HERE / 'measurement.py', output / 'measurement.py')
+        shutil.copy2(SOURCE, output / 'runner.py')
+        shutil.copy2(ROOT / 'measurement.py', output / 'measurement.py')
         result = dict(schema=1, status='running', cpu=CPU, qemu=qemus, cases=names,
                       arguments={k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
                       started_utc=datetime.now(timezone.utc).isoformat(),
                       host_environment_before=build.host_environment(),
                       host=dict(system=platform.system(), release=platform.release(), machine=platform.machine()),
-                      scripts_sha256={name: sha256(HERE / name) for name in
-                                      ('vsetvli.py', 'run.py', 'toolchain.py', 'measurement.py')},
+                      scripts_sha256={name: sha256(ROOT / name) for name in
+                                      (str(SOURCE.relative_to(ROOT)), 'run.py', 'toolchain.py', 'measurement.py')},
                       outliers_removed=0, order='AB/BA alternating; rotation for more than two QEMUs',
                       timed_instrumentation='none', runs=[], validation=[], diagnostics=[], perf_runs=[])
         report(result, output)
@@ -308,7 +309,7 @@ def main(argv=None, *, prepared_args=None):
             if args.lookup_counts or args.diagnose_only:
                 directory = output / 'diagnostics'
                 directory.mkdir()
-                shutil.copy2(HERE / 'diagnostics/gdb_lookup.py', directory / 'gdb_lookup.py')
+                shutil.copy2(ROOT / 'diagnostics/gdb_lookup.py', directory / 'gdb_lookup.py')
                 for name in names:
                     if name == 'scalar-control':
                         continue
