@@ -13,6 +13,7 @@ import sys
 
 import configuration
 import run as build
+from vector.matrix import make_cases
 
 HERE = Path(__file__).resolve().parent
 WORKFLOW = HERE / 'vector'
@@ -64,21 +65,11 @@ def plan_details(args):
     record = protocol_record()
     protocol = record['definition']
     settings = protocol['profiles'][args.case]
-    cases = []
-    for kernel in settings['kernels']:
-        for n in settings['sizes']:
-            for vlen in settings['vlens']:
-                cases.append(dict(kernel=kernel, n=n, row_length=n, stages=settings['stages'],
-                                  vlen=vlen, group='normal'))
-    if not settings['no_short_rows']:
-        for kernel in ['macc', 'madd']:
-            if kernel in settings['kernels']:
-                for vlen in settings['vlens']:
-                    cases.append(dict(kernel=kernel, n=65535, row_length=3,
-                                      stages=settings['stages'], vlen=vlen, group='shortrows'))
+    cases = make_cases(settings, protocol['variants'])
     return dict(protocol=record, profile=args.case, profile_settings=settings,
                 performance_measurement=args.case == 'standard', affinity_cpu=cpu,
-                element_type=protocol['element_type'], sew=protocol['sew'], lmul=protocol['lmul'],
+                arithmetic=protocol['arithmetic'], variants=protocol['variants'],
+                path_classification='gvec_eligible_full is guest-side eligibility; SIMD/helper execution requires separate evidence',
                 cases=cases, case_count=len(cases), formal_sample_count=len(cases) * 2 * settings['pairs'],
                 calibration='Same repetition count for both QEMUs, calibrated toward target_seconds on slower side',
                 pair_order='Alternating AB/BA',

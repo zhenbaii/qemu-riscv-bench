@@ -1,18 +1,16 @@
 {
   "schema": 1,
   "version": "rvv-integer",
-  "description": "Fixed local QEMU RVV integer array kernel workflow; source frozen from 2026-12-02 prototype.",
+  "description": "RVV unsigned integer array kernels across SEW, LMUL, tail policy and partial-vector controls.",
   "default_baseline_commit": "fae886567b48c672977acde6b775dd7e2d2121c1",
-  "element_type": "uint32_t",
-  "sew": 32,
-  "lmul": "m1",
   "workload_sources_sha256": {
-    "main.c": "32a2a952c56a1e2db78c1ea570da1c60e6aa987e019e0322fdc36dea7aea417d",
-    "kernels.c": "fa35ccf44e5473bb18587afc0f4f41759e5fafef32cfc76aca68eb4656ff95c5",
-    "kernels.h": "c17934155144c1f016d2b53b942e3b72c257d8affb7bc6e3a561315271cf084c",
-    "scalar.c": "dd9038110760c221fc03c2fd059cffdab65adeb9960822f00655a900ac04d08b",
-    "build.sh": "247bf9b0c0271ba4134916e513cdadba31acee8eb416a155db2f530461834d28",
-    "SOURCE.txt": "f7235a8f53e7cbb854ed7fb8978c8374ef1f75a9a6bb93642abdae40531e8cf3"
+    "main.c": "3b96725ef1136b623be7125d0549ceb07987106861cbe9e6b43662e570177b4e",
+    "kernels.c": "4c5bfd406f1668ec526633d3cea36014f076914a44b9b5ec22499783c9072f8e",
+    "kernels.h": "eb9fae3b922589aa7c53e1baab7204ac1718590a00880189b260e14f5768ea9e",
+    "scalar.c": "1e9fb466573f89ed7793cd8c7d41a36a9ea0a0d34211913808f2e1018cece9ee",
+    "variants.def": "34a4dc4c5bfdabd1be277b2b93ee7ae0f2b71827e79840140fd6cd3ea0ac6c61",
+    "build.sh": "41f6cb39207197f7f6422ddf3861012cac20908ecb34f37ef5a1b8413321c5e3",
+    "SOURCE.txt": "f95ac590c5609ec400f26dfb51ea2e39e90017a82eb93985c0313321bdcbd7b6"
   },
   "profiles": {
     "standard": {
@@ -37,7 +35,9 @@
         1048576
       ],
       "pairs": 6,
-      "target_seconds": 0.15
+      "target_seconds": 0.15,
+      "configuration_size": 65539,
+      "short_rows_size": 65535
     },
     "smoke": {
       "kernels": [
@@ -59,7 +59,9 @@
         19
       ],
       "pairs": 1,
-      "target_seconds": 0.005
+      "target_seconds": 0.005,
+      "configuration_size": 0,
+      "short_rows_size": 19
     }
   },
   "policy": {
@@ -67,6 +69,141 @@
     "timing": "complete kernel only, same-process warmup; setup/reference/validation excluded",
     "samples": "retain all successful observations, no outlier removal",
     "smoke": "workflow and correctness check only, no performance conclusions",
-    "known_limitation": "Small nmsac arrays exhibited two timing clusters; retain raw observations and do not interpret the median as stable per-run behavior."
-  }
+    "known_limitation": "Small nmsac arrays exhibited two timing clusters; retain raw observations and do not interpret the median as stable per-run behavior.",
+    "coverage": "Full-array and partial-row cases for four VV operations across 26 legal SEW/LMUL/tail variants; configuration smoke lengths exceed two VLMAX chunks.",
+    "path_attribution": "Guest parameters indicate eligibility only; native SIMD or helper use must be checked against backend capabilities and translation size. check-helpers.py records actual helper breakpoint hits separately."
+  },
+  "arithmetic": "unsigned modulo 2^SEW",
+  "variants": [
+    {
+      "sew": 8,
+      "lmul": "mf4",
+      "tail_policy": "ta"
+    },
+    {
+      "sew": 8,
+      "lmul": "mf4",
+      "tail_policy": "tu"
+    },
+    {
+      "sew": 8,
+      "lmul": "mf2",
+      "tail_policy": "ta"
+    },
+    {
+      "sew": 8,
+      "lmul": "mf2",
+      "tail_policy": "tu"
+    },
+    {
+      "sew": 8,
+      "lmul": "m1",
+      "tail_policy": "ta"
+    },
+    {
+      "sew": 8,
+      "lmul": "m2",
+      "tail_policy": "ta"
+    },
+    {
+      "sew": 8,
+      "lmul": "m4",
+      "tail_policy": "ta"
+    },
+    {
+      "sew": 8,
+      "lmul": "m8",
+      "tail_policy": "ta"
+    },
+    {
+      "sew": 16,
+      "lmul": "mf4",
+      "tail_policy": "ta"
+    },
+    {
+      "sew": 16,
+      "lmul": "mf4",
+      "tail_policy": "tu"
+    },
+    {
+      "sew": 16,
+      "lmul": "mf2",
+      "tail_policy": "ta"
+    },
+    {
+      "sew": 16,
+      "lmul": "mf2",
+      "tail_policy": "tu"
+    },
+    {
+      "sew": 16,
+      "lmul": "m1",
+      "tail_policy": "ta"
+    },
+    {
+      "sew": 16,
+      "lmul": "m2",
+      "tail_policy": "ta"
+    },
+    {
+      "sew": 16,
+      "lmul": "m4",
+      "tail_policy": "ta"
+    },
+    {
+      "sew": 16,
+      "lmul": "m8",
+      "tail_policy": "ta"
+    },
+    {
+      "sew": 32,
+      "lmul": "mf2",
+      "tail_policy": "ta"
+    },
+    {
+      "sew": 32,
+      "lmul": "mf2",
+      "tail_policy": "tu"
+    },
+    {
+      "sew": 32,
+      "lmul": "m1",
+      "tail_policy": "ta"
+    },
+    {
+      "sew": 32,
+      "lmul": "m2",
+      "tail_policy": "ta"
+    },
+    {
+      "sew": 32,
+      "lmul": "m4",
+      "tail_policy": "ta"
+    },
+    {
+      "sew": 32,
+      "lmul": "m8",
+      "tail_policy": "ta"
+    },
+    {
+      "sew": 64,
+      "lmul": "m1",
+      "tail_policy": "ta"
+    },
+    {
+      "sew": 64,
+      "lmul": "m2",
+      "tail_policy": "ta"
+    },
+    {
+      "sew": 64,
+      "lmul": "m4",
+      "tail_policy": "ta"
+    },
+    {
+      "sew": 64,
+      "lmul": "m8",
+      "tail_policy": "ta"
+    }
+  ]
 }

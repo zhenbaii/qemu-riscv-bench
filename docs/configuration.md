@@ -208,8 +208,10 @@ Use `runner: vector-kernels`, `workloads: [vector-kernels]`, and
 `measurement.case: standard` or `smoke`. The `rvv-integer` and
 `rvv-integer-smoke` recipes use these profiles through the existing
 `reproduce.sh BASELINE_COMMIT PATCHED_COMMIT --recipe NAME` interface.
-The standard profile fixes 40 cases and six alternating pairs; smoke performs
-16 small/control cases with one pair and cannot support performance conclusions.
+The standard profile fixes 444 cases and six alternating pairs; smoke performs
+420 small/control cases with one pair and cannot support performance conclusions.
+The matrix covers SEW8/16/32/64, m1/m2/m4/m8, and supported mf2/mf4 with both
+ta and tu. All four VV operations have short-row controls with VL below VLMAX.
 The preview includes the full matrix and versioned protocol. Runtime uses one
 logical host CPU, two verified QEMU builds, and the same freshly built guest.
 Only kernel execution is timed; initialization, scalar checking and in-process

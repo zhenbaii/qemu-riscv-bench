@@ -36,8 +36,10 @@ python3 -m pip install -r requirements.txt
 ./reproduce.sh BASELINE_COMMIT PATCHED_COMMIT --recipe rvv-integer-smoke
 ```
 
-`rvv-integer` 固定运行六个整数数组内核、三档长度、两种 VLEN 及短行对照，
-共 40 组；`rvv-integer-smoke` 仅检查流程和正确性，不用于性能结论。
+`rvv-integer` 保留六个整数数组内核的三档长度测试，并增加四条 VV 指令的
+SEW8/16/32/64、m1/m2/m4/m8、合法 mf2/mf4 的 ta/tu 和对称短行对照。
+两种 VLEN 下共 444 组；`rvv-integer-smoke` 使用 420 组小规模输入检查流程和
+正确性，不用于性能结论。短行长度随 VLMAX 调整，保证每条指令都走部分向量。
 向量流程使用单个逻辑 CPU，每次保存独立的源码、负载、版本与原始样本。
 具体计时范围和限制见 [向量流程说明](vector/README.txt)。
 负载 C 源码、独立标量校验和构建/测量脚本均包含在仓库的 [`vector/`](vector/) 中。

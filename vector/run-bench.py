@@ -17,11 +17,12 @@ import subprocess
 import sys
 import time
 
+from matrix import KERNELS, make_cases, validate_guest_result
+
 HERE = Path(__file__).resolve().parent
-KERNELS = ("macc", "nmsac", "madd", "nmsub", "horner", "dot8")
 BASELINE = "fae886567b48c672977acde6b775dd7e2d2121c1"
 PROFILE_FIELDS = {"pairs", "target_seconds", "warmups", "kernels", "sizes",
-                  "vlens", "stages", "no_short_rows"}
+                  "vlens", "stages", "no_short_rows", "configuration_size", "short_rows_size"}
 
 
 def sha256(path: Path) -> str:
@@ -57,7 +58,7 @@ def guest_manifest_info(path: Path, guest: dict) -> dict:
     if manifest.get("schema") != 1 or manifest.get("guest", {}).get("sha256") != guest["sha256"]:
         raise RuntimeError("Guest build manifest does not match the guest binary")
     sources = manifest.get("sources")
-    required = {"main.c", "scalar.c", "kernels.c", "kernels.h", "build.sh", "SOURCE.txt"}
+    required = {"main.c", "scalar.c", "kernels.c", "kernels.h", "variants.def", "build.sh", "SOURCE.txt"}
     if not isinstance(sources, dict) or set(sources) != required:
         raise RuntimeError("Guest build manifest has incomplete or unexpected source names")
     for name, expected in sources.items():
@@ -71,8 +72,8 @@ def snapshot_sources(out: Path, protocol: Path, guest_directory: Path) -> list[d
     destination = out / "source-snapshot"
     destination.mkdir()
     names = {"run-bench.py": HERE / "run-bench.py",
-             "summarize.py": HERE / "summarize.py"}
-    for name in ["main.c", "scalar.c", "kernels.c", "kernels.h", "build.sh"]:
+             "summarize.py": HERE / "summarize.py", "matrix.py": HERE / "matrix.py"}
+    for name in ["main.c", "scalar.c", "kernels.c", "kernels.h", "variants.def", "build.sh"]:
         names[name] = guest_directory / name if (guest_directory / name).is_file() else HERE / name
     if (guest_directory / "SOURCE.txt").is_file():
         names["SOURCE.txt"] = guest_directory / "SOURCE.txt"
@@ -115,27 +116,6 @@ def host_snapshot(cpu: int) -> dict:
             "memory_pressure": read("/proc/pressure/memory")}
 
 
-def make_cases(args) -> list[dict]:
-    cases = []
-    for kernel in args.kernels:
-        for n in args.sizes:
-            for vlen in args.vlens:
-                cases.append({"group": "normal", "kernel": kernel, "n": n,
-                              "stages": args.stages, "row_length": n, "vlen": vlen})
-    if not args.no_short_rows:
-        for kernel in ("macc", "madd"):
-            if kernel in args.kernels:
-                for vlen in args.vlens:
-                    cases.append({"group": "shortrows", "kernel": kernel, "n": 65535,
-                                  "stages": args.stages, "row_length": 3, "vlen": vlen})
-    for case in cases:
-        case["id"] = (f"{case['group']}-{case['kernel']}-n{case['n']}-"
-                      f"s{case['stages']}-r{case['row_length']}-v{case['vlen']}")
-        case["arithmetic_ops_per_element"] = (
-            2 * case["stages"] if case["kernel"] in {"horner", "dot8"} else 2)
-    return cases
-
-
 def arguments():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baseline", type=Path, required=True)
@@ -160,6 +140,9 @@ def arguments():
     parser.add_argument("--vlens", nargs="+", type=int, choices=[128, 256])
     parser.add_argument("--stages", type=int)
     parser.add_argument("--no-short-rows", action="store_true", default=None)
+    parser.add_argument("--configuration-size", type=int,
+                        help="Element count for SEW/LMUL cases; 0 uses 2*VLMAX+3")
+    parser.add_argument("--short-rows-size", type=int)
     args = parser.parse_args()
     try:
         protocol = json.loads(args.protocol.read_text())
@@ -202,6 +185,10 @@ def arguments():
         parser.error("duplicate kernels/sizes/vlens are not allowed")
     if args.affinity not in os.sched_getaffinity(0):
         parser.error(f"CPU {args.affinity} is not in the allowed affinity set")
+    try:
+        make_cases(vars(args), protocol["variants"])
+    except (KeyError, TypeError, ValueError) as error:
+        parser.error(f"Invalid vector matrix: {error}")
     return args, protocol, settings
 
 
@@ -241,7 +228,7 @@ def main() -> int:
     os.sched_setaffinity(0, {args.affinity})
     env = {k: v for k, v in os.environ.items() if not k.startswith("QEMU_")}
     env.update(LC_ALL="C", TZ="UTC")
-    cases = make_cases(args)
+    cases = make_cases(vars(args), protocol["variants"])
     metadata = {"qemu": qemus, "guest": guest,
                 "protocol": {**protocol_info, "version": protocol["version"], "content": protocol},
                 "profile": args.profile,
@@ -257,7 +244,9 @@ def main() -> int:
                                   if Path(entry["path"]).suffix in {".c", ".S", ".h"}],
                 "host_before": host_snapshot(args.affinity),
                 "timing_scope": "guest total_ns excludes initialization, warmups, reference, verification; wall includes the entire process",
-                "element_type": "uint32_t", "lmul": "m1", "sample_policy": "all successful samples retained; no outlier deletion"}
+                "arithmetic": protocol["arithmetic"], "variants": protocol["variants"],
+                "path_classification": "gvec_eligible_full describes guest-side eligibility only; it does not prove SIMD or helper execution",
+                "sample_policy": "all successful samples retained; no outlier deletion"}
     if not metadata["profile_matches_protocol"]:
         metadata["measurement_class"] = "custom-diagnostic"
     if build_manifest:
@@ -280,12 +269,14 @@ def main() -> int:
         command = [qemus[variant]["path"], "-cpu",
                    f"rv64,v=true,vlen={case['vlen']},elen=64", guest["path"],
                    case["kernel"], str(case["n"]), str(case["stages"]),
-                   str(case["row_length"]), str(repetitions), str(args.warmups)]
+                   str(case["row_length"]), str(repetitions), str(args.warmups),
+                   str(case["sew"]), case["lmul"], case["tail_policy"]]
         row = {"case_id": case["id"], "phase": phase, "variant": variant,
                "pair": pair, "order_position": order_position, "repetitions": repetitions,
                "command": command, "started_utc": datetime.now(timezone.utc).isoformat(),
                "qemu_sha256": qemus[variant]["sha256"], "guest_sha256": guest["sha256"],
-               "input": {k: case[k] for k in ["kernel", "n", "stages", "row_length", "vlen"]},
+               "input": {k: case[k] for k in ["kernel", "n", "stages", "row_length", "vlen",
+                                               "sew", "lmul", "tail_policy"]},
                "warmups": args.warmups, "status": "running"}
         start = time.perf_counter_ns()
         try:
@@ -299,16 +290,8 @@ def main() -> int:
                 raise RuntimeError(f"Expected exactly one JSON output line: {case['id']}")
             payload = json.loads(lines[0])
             row["guest_result"] = payload
-            expected = {"kernel": case["kernel"], "n": case["n"], "stages": case["stages"],
-                        "row_length": case["row_length"], "repetitions": repetitions,
-                        "warmups": args.warmups, "vlenb": case["vlen"] // 8}
-            if any(payload.get(k) != v or type(payload.get(k)) is not type(v) for k, v in expected.items()):
-                raise RuntimeError(f"Guest input echo mismatch: {case['id']} / {variant}")
-            if payload.get("verified") is not True:
-                raise RuntimeError(f"Guest verification did not pass: {case['id']} / {variant}")
-            total_ns = payload.get("total_ns")
-            if type(total_ns) is not int or total_ns <= 0 or "checksum" not in payload:
-                raise RuntimeError(f"Invalid guest timing/checksum: {case['id']} / {variant}")
+            validate_guest_result(payload, case, repetitions, args.warmups)
+            total_ns = payload["total_ns"]
             checksum = json.dumps(payload["checksum"], sort_keys=True)
             if payload["checksum"] is None or checksums.setdefault(case["id"], checksum) != checksum:
                 raise RuntimeError(f"Output checksum mismatch: {case['id']} / {variant}")

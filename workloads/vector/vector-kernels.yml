@@ -3,7 +3,7 @@ id: vector-kernels
 kind: vector-kernels
 source:
   path: ../../vector
-  description: Original uint32 RVV array kernels with independent scalar validation.
+  description: Unsigned RVV array kernels across SEW, LMUL and tail policies, with independent scalar validation.
 protocol:
   path: ../../vector/protocol.json
   version: rvv-integer

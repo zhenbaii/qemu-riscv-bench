@@ -16,6 +16,33 @@ HERE = Path(__file__).resolve().parent
 BASELINE = 'fae886567b48c672977acde6b775dd7e2d2121c1'
 
 
+def audit_disassembly(assembly, variants):
+    targets = {'macc': 'vmacc', 'nmsac': 'vnmsac', 'madd': 'vmadd',
+               'nmsub': 'vnmsub', 'horner': 'vmadd', 'dot8': 'vmacc'}
+    audit = {}
+    for variant in variants:
+        sew, lmul, tail = (variant[k] for k in ('sew', 'lmul', 'tail_policy'))
+        expected = (str(sew), lmul, tail)
+        for kernel, mnemonic in targets.items():
+            symbol = f'kernel_{kernel}_e{sew}_{lmul}_{tail}'
+            match = re.search(rf'<{symbol}>:\n(.*?)(?=\n[0-9a-f]+ <|\Z)', assembly, re.S)
+            if not match:
+                raise ValueError(f'Missing kernel symbol: {symbol}')
+            # A loop's vsetvli may appear after its arithmetic in address order.
+            # Check every configuration in the function, not a textual predecessor.
+            configurations = re.findall(
+                r'\bvseti?vli\b.*?,\s*e(8|16|32|64),\s*(mf[248]|m[1248]),\s*(ta|tu),', match[1])
+            settings = set(configurations)
+            if settings != {expected} or len(configurations) != len(re.findall(r'\bvset(?:i?vli|vl)\b', match[1])):
+                raise ValueError(f'{symbol}: unexpected vector configurations: {settings}')
+            sites = len(re.findall(rf'\b{mnemonic}\.vv\b', match[1]))
+            if not sites:
+                raise ValueError(f'Expected {mnemonic}.vv missing from {symbol}')
+            audit[symbol] = dict(variant, instruction=mnemonic + '.vv', static_sites=sites,
+                                 observed_vset=[list(v) for v in sorted(settings)])
+    return audit
+
+
 def sha(path):
     with Path(path).open('rb') as stream:
         return hashlib.file_digest(stream, 'sha256').hexdigest()
@@ -62,6 +89,12 @@ def main():
     for name, expected in protocol['workload_sources_sha256'].items():
         if Path(name).name != name or sha(HERE / name) != expected:
             raise ValueError(f'Frozen workload source differs from protocol: {name}')
+    built_variants = [dict(sew=int(sew), lmul=lmul, tail_policy=tail)
+                      for sew, lmul, tail in re.findall(
+                          r'^V\(\s*(\d+),\s*(\w+),\s*(\w+)\s*\)',
+                          (HERE / 'variants.def').read_text(), re.M)]
+    if built_variants != protocol['variants']:
+        raise ValueError('Compiled variants differ from the protocol matrix')
     qemus = {'baseline': qemu_info(args.baseline), 'candidate': qemu_info(args.candidate)}
     if qemus['baseline']['metadata']['commit'] != args.baseline_commit:
         raise ValueError('Baseline commit differs from --baseline-commit')
@@ -75,7 +108,7 @@ def main():
     for command in ['bash', 'riscv64-linux-gnu-objdump']:
         if shutil.which(command) is None:
             raise ValueError(f'Required tool not found: {command}')
-    for name in ['run-bench.py', 'summarize.py', 'README.txt']:
+    for name in ['run-bench.py', 'summarize.py', 'matrix.py', 'check-helpers.py', 'README.txt']:
         if not (HERE / name).is_file():
             raise ValueError(f'Missing harness file: {name}')
     out = (args.output or HERE / 'runs' / datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S.%fZ')).resolve()
@@ -106,7 +139,7 @@ def main():
                 shutil.copy2(HERE / name, workload / name)
                 if sha(workload / name) != protocol['workload_sources_sha256'][name]:
                     raise ValueError(f'Source changed during snapshot: {name}')
-            for name in ['run.py', 'run-bench.py', 'summarize.py', 'protocol.json', 'README.txt']:
+            for name in ['run.py', 'run-bench.py', 'summarize.py', 'matrix.py', 'check-helpers.py', 'protocol.json', 'README.txt']:
                 shutil.copy2(HERE / name, harness / name)
             workflow['snapshot_sha256'] = {
                 str(p.relative_to(out)): sha(p) for directory in [workload, harness]
@@ -123,16 +156,7 @@ def main():
                 subprocess.run(command, env=env, stdout=log, stderr=subprocess.STDOUT, check=True)
 
             assembly = (workload / 'bench.disassembly').read_text()
-            targets = {'macc': 'vmacc', 'nmsac': 'vnmsac', 'madd': 'vmadd',
-                       'nmsub': 'vnmsub', 'horner': 'vmadd', 'dot8': 'vmacc'}
-            audit = {}
-            for kernel, mnemonic in targets.items():
-                match = re.search(rf'<kernel_{kernel}>:\n(.*?)(?=\n[0-9a-f]+ <)', assembly, re.S)
-                count = len(re.findall(rf'\b{mnemonic}\.vv\b', match[1])) if match else 0
-                if count == 0:
-                    raise ValueError(f'Expected {mnemonic}.vv missing from kernel_{kernel}')
-                audit[kernel] = {'instruction': mnemonic + '.vv', 'static_sites': count}
-            save(out / 'opcode-audit.json', audit)
+            save(out / 'opcode-audit.json', audit_disassembly(assembly, protocol['variants']))
             workflow['guest_sha256'] = sha(workload / 'bench')
             save(workload / 'build-manifest.json', {
                 'schema': 1,

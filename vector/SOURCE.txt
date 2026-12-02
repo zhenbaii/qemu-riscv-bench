@@ -1,4 +1,4 @@
-RVV integer vector kernel prototype — local original experiment.
+RVV integer vector array kernels.
 
 The C source, interface, and build script are newly authored for this local
 experiment. No upstream benchmark implementation was copied. The protocol
@@ -9,12 +9,15 @@ Existing local dedicated-test code was inspected for toolchain conventions;
 this prototype does not use its repeated-register assembly loop.
 
 Interface:
-  bench KERNEL N STAGES ROW_LENGTH REPETITIONS WARMUPS
+  bench KERNEL N STAGES ROW_LENGTH REPETITIONS WARMUPS [SEW LMUL TAIL]
   KERNEL is macc, nmsac, madd, nmsub, horner, or dot8.
   N, STAGES, ROW_LENGTH, REPETITIONS must be positive; WARMUPS may be zero.
   STAGES controls Horner depth (normal protocol: 8). Dot8 always uses 8 taps.
 
-All arrays and operations use uint32_t, with defined modulo-2^32 results.
+SEW is 8, 16, 32 or 64; supported LMUL/tail combinations are in variants.def.
+The optional variant defaults to 32 m1 ta. Arithmetic uses the corresponding
+unsigned integer type, with defined modulo-2^SEW results. The scalar oracle
+uses uint64_t intermediates so narrow integer promotion cannot overflow int.
 This is neither floating-point arithmetic nor widening/saturating DSP.
 Each kernel overwrites all N outputs from immutable initialized inputs:
   macc:   c[i] + a[i]*b[i]
@@ -27,15 +30,17 @@ Horner coefficients are runtime-initialized scalars explicitly broadcast to
 vector registers before vmadd.vv. The compiler output must still be audited
 for actual target instruction selection before attributing performance.
 
-Only kernels.c uses RVV intrinsics, with SEW32 and LMUL1. Every row is
-strip-mined independently by vsetvl; short rows are not combined. The normal
-row_length is N. row_length=3 gives VL<=3, below VLMAX=4 at VLEN128.
+Only kernels.c uses RVV intrinsics. It is compiled once per variants.def entry
+and all implementations are linked into one guest. Every row is strip-mined
+independently by vsetvl; short rows are not combined. Normal row_length is N.
+Short-row controls use min(3,VLMAX-1), strictly below the selected VLMAX.
 
 Kernel functions are noinline and compiled in a separate translation unit
 with -O3, no LTO. main.c and the independent scalar.c oracle use -O2 with
 both tree and SLP vectorization disabled. The executable is statically linked.
 
-Each process allocates and initializes fixed-seed input data and computes
+Each process allocates and initializes fixed-seed input data, including an
+explicit unsigned-boundary prefix for each element width, and computes
 the independent full scalar reference outside timing. It then calls the
 same kernel/shape WARMUPS times in that process, so translation blocks are
 warm for the measured calls. Memory compiler barriers surround the timer

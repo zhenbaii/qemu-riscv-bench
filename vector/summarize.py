@@ -47,6 +47,8 @@ def main():
         lines.insert(5, "CUSTOM DIAGNOSTIC: settings differ from the fixed protocol; do not mix with standard results.")
         summary["interpretation"] = "custom diagnostic; settings differ from the fixed protocol"
     for case in cases:
+        dimensions = {key: case[key] for key in
+                      ("sew", "lmul", "tail_policy", "vlmax", "vector_bytes", "gvec_eligible_full")}
         rows = [row for row in result["samples"] if row["case_id"] == case["id"]]
         if any(row["status"] != "complete" or row.get("verified") is not True for row in rows):
             raise RuntimeError(f"Unverified sample: {case['id']}")
@@ -73,7 +75,7 @@ def main():
                                 "profile": summary["profile"], "measurement_class": summary["measurement_class"],
                                 "case_id": case["id"], "group": case["group"], "kernel": case["kernel"],
                                 "n": case["n"], "stages": case["stages"], "row_length": case["row_length"],
-                                "vlen": case["vlen"], **{key: row[key] for key in
+                                "vlen": case["vlen"], **dimensions, **{key: row[key] for key in
                                 ("variant", "pair", "order_position", "repetitions", "warmups", "kernel_ns",
                                  "wall_ns", "ns_per_element", "ns_per_arithmetic_op", "giga_integer_ops_per_second",
                                  "checksum", "verified")}})
@@ -95,7 +97,7 @@ def main():
                    "profile": summary["profile"], "measurement_class": summary["measurement_class"],
                    "case_id": case["id"], "group": case["group"], "kernel": case["kernel"],
                    "n": case["n"], "stages": case["stages"], "row_length": case["row_length"],
-                   "vlen": case["vlen"], "repetitions": entry["repetitions"],
+                   "vlen": case["vlen"], **dimensions, "repetitions": entry["repetitions"],
                    "baseline_ns_per_element": stats["baseline"]["ns_per_element"]["median"],
                    "candidate_ns_per_element": stats["candidate"]["ns_per_element"]["median"],
                    "kernel_speedup": kernel_speedup, "wall_speedup": wall_speedup,

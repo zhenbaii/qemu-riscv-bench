@@ -53,9 +53,11 @@ disable SMT, fix CPU frequency or disable boost; host conditions are recorded.
 
 Workloads and fixed protocol
 
-All arithmetic uses uint32_t with modulo-2^32 results, SEW32 and LMUL1. Inputs
-are initialized from a fixed seed and are immutable; every call overwrites a
-separate output array. The six kernels compute, independently for each i:
+Arithmetic uses uint8_t/uint16_t/uint32_t/uint64_t with modulo-2^SEW results.
+Inputs combine unsigned boundary values and fixed-seed random values and are
+immutable; every call overwrites a separate output array. The independent
+scalar oracle uses unsigned intermediates, including for narrow products.
+The six kernels compute, independently for each i:
 
   macc   : c[i] + a[i] * b[i]
   nmsac  : c[i] - a[i] * b[i]
@@ -66,20 +68,35 @@ separate output array. The six kernels compute, independently for each i:
 
 dot8 produces N outputs; it is not a reduction of the entire array to one
 number. Horner's coefficient broadcast may lower to a zero-stride vector load;
-that cost remains inside kernel timing. The build checks that each kernel's
-expected VV instruction is present in the generated assembly.
+that cost remains inside kernel timing. The build checks all 156 compiled
+kernel functions for the expected VV instruction and SEW/LMUL/tail setting
+in the generated assembly.
 
 protocol.json defines the standard profile and records source SHA256 values:
 
-  N = 4096, 65539, 1048576; VLEN = 128, 256 bits.
-  Six kernels x three lengths x two VLEN settings = 36 normal cases.
-  Four more cases use macc/madd, both VLEN settings, N=65535 and row length 3.
+  VLEN = 128, 256 bits; 26 variants listed in variants.def and protocol.json.
+  All four SEWs use m1/m2/m4/m8 with ta.
+  SEW8/16 also use mf2/mf4 with both ta and tu; SEW32 uses mf2 with both.
+  ELEN64 does not support SEW32/mf4 or SEW64/fractional LMUL.
 
-Each short row is processed independently, without combining adjacent rows.
-Its VL is always below VLMAX, providing a partial-vector control. In contrast,
-N=65539 has a three-element tail but mostly full-vector iterations. The standard
-profile therefore contains 40 cases. Smoke uses N=19 for the six normal kernels
-at both VLEN settings plus the four short-row controls: 16 cases total.
+  36 normal cases: six kernels, SEW32/m1/ta, N=4096/65539/1048576, both VLENs.
+  200 configuration cases: four VV operations, the other 25 variants,
+      N=65539, both VLENs.
+  208 shortrows cases: all four VV operations, all 26 variants, both VLENs,
+      N=65535 and row length min(3, VLMAX-1).
+
+Each short row is processed independently, without combining adjacent rows;
+its VL is strictly below VLMAX even for SEW64 and fractional LMUL. Standard
+contains 444 cases. Smoke uses N=19 for the 12 normal and 208 shortrows cases,
+and N=2*VLMAX+3 for the 200 configuration cases: 420 small cases total. The
+configuration smoke cases include full vectors as well as a partial final
+vector, including for large LMUL. Shortrows alone would miss the full-VL path.
+
+These are separate dimensions, not a single aggregate score. The configuration
+sweep holds element count fixed, so its working-set bytes vary with SEW.
+Comparing baseline/candidate within a case keeps the same data and dimensions.
+Changing the sources/protocol creates a new measurement identity; historical
+SEW32-only results and retained source snapshots are not rewritten or reused.
 
 Measurement and validation
 
@@ -92,9 +109,9 @@ that every data set fits in cache.
 
 For each case, calibration selects one shared repetition count for both QEMU
 versions, targeting about 0.15 seconds on the slower side. Standard measurement
-then alternates six AB/BA pairs: 12 samples per case, 480 formal samples total.
+then alternates six AB/BA pairs: 12 samples per case, 5328 formal samples total.
 Calibration observations are retained separately. Smoke uses a 0.005-second
-target and one pair per case: 32 workflow samples. Smoke is not suitable for
+target and one pair per case: 840 workflow samples. Smoke is not suitable for
 performance conclusions.
 
 Every output element is compared with the scalar reference. Both variants must
@@ -151,6 +168,34 @@ binary hashes match the retained build record, but do not independently prove
 a hermetic/reproducible toolchain environment. Compare protocol, guest binary,
 QEMU revisions and host conditions before comparing results across runs.
 
+Checking actual helper execution
+
+SEW alone does not identify the host execution path. In the current x86 QEMU
+backend, mul_vec/MO_8 returning -1 requests expansion into other SIMD operations,
+and V64 is enabled by AVX1. SEW64 SIMD multiplication needs AVX512DQ/VL/F.
+Fractional LMUL with ta fails the RISC-V fast-path gate; an operation smaller
+than eight bytes also fails that gate, including VLEN128/mf4 with tu.
+
+On the current x86 backend, VLEN256/m8 produces a 256-byte operation. gvec's
+four-chunk inline limit with a maximum 32-byte host vector is 128 bytes, so
+these cases naturally execute the new compact helpers, at all four SEWs.
+They are already included in the configuration performance sweep.
+
+To verify actual execution independently, use the retained guest from a run:
+
+  python3 vector/check-helpers.py \
+    --qemu CANDIDATE/qemu-riscv64 \
+    --guest RESULT_DIRECTORY/workload/bench \
+    --output NEW_HELPER_DIAGNOSTIC_DIRECTORY
+
+This requires native GDB, permission to trace its child, and a candidate binary
+with the new helper symbols. It checks 16 native m8/VLEN256 cases, requires an
+actual breakpoint hit for each expected helper, and then completes the guest's
+scalar comparison. Commands, logs, checksums and binary identities are retained.
+It changes no host CPU feature bits. Debugger executions are separate from
+the performance samples; they cannot supply performance measurements. A missing
+helper hit fails the check, rather than being inferred from guest parameters.
+
 Known limits and changes
 
 The initial candidate measurements for small nmsac arrays had two separated
@@ -158,7 +203,8 @@ timing clusters, including after longer measurements. Their cause remains
 unlocalized. Keep both clusters; a median between them is not a stable typical
 per-invocation slowdown. This is one reason to retain all raw observations.
 
-This suite covers six integer kernels, not all RVV applications or all element
-sizes. The fixed recipe uses protocol.json unchanged. Low-level run-bench.py
+This suite covers six integer kernels and the listed legal configurations, not
+all RVV instructions or masked/tail-register architectural conformance. The
+fixed recipe uses protocol.json unchanged. Low-level run-bench.py
 parameter overrides are labeled custom-diagnostic. Update the protocol and
 source hashes when changing the workload, and retain old snapshots/results.
