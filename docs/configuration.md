@@ -27,10 +27,16 @@ Adding a new build system requires a recipe implementation as well as a YAML
 definition. YAML is data, not executable shell code.
 
 `workloads/micro/vsetvli.yml` describes the eight fixtures and their assembly
-hashes. `workloads/micro/vsetivli.yml` identifies the shared assembly source and
-two cases. The guest CPU requirement belongs to these fixed instruction
-fixtures; the vsetvli oracle uses VLEN 128. Assembly is stored in `vsetvli/` and
-`microbench.S`. Oracle, calibration, and diagnostic logic remains in Python.
+hashes. Each case declares `source.path`, resolved relative to that YAML file;
+the assembly lives in `workloads/micro/vsetvli/`, separate from the root
+`vsetvli.py` runner. `workloads/micro/vsetivli.yml` identifies the shared
+`microbench.S` source and two cases. The guest CPU requirement belongs to these
+fixed instruction fixtures; the vsetvli oracle uses VLEN 128. Oracle,
+calibration, and diagnostic logic remains in Python.
+
+The eight-fixture suite is selected by `runner: vsetvli`, as shown in
+`experiments/vsetvli.example.yml`. The `vsetvli-v1` and `vsetvli-v2` recipes
+instead select the separate `workloads/programs/vsetvli-chain.S` program.
 
 Workload documents are loaded once per process and copied into each session's
 manifest with their original SHA-256. Changing a workload version or definition

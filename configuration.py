@@ -113,6 +113,14 @@ def documents(directory=WORKLOADS) -> dict:
                 raise ValueError(f'{path}: expected a known micro runner and a guest CPU string')
             if not isinstance(value.get('cases'), (dict, list)) or not value['cases']:
                 raise ValueError(f'{path}: expected nonempty cases')
+            if value['runner'] == 'vsetvli':
+                if not isinstance(value['cases'], dict):
+                    raise ValueError(f'{path}: vsetvli cases must be a mapping')
+                for case_name, case in value['cases'].items():
+                    source = case.get('source') if isinstance(case, dict) else None
+                    only_keys(source, ('path',), f'{path}: {case_name}.source')
+                    if not isinstance(source.get('path'), str) or not source['path'].strip():
+                        raise ValueError(f'{path}: {case_name}.source.path must be a nonempty string')
         else:
             raise ValueError(f'{path}: unknown workload kind')
         found[name] = {'path': str(path.resolve()), 'sha256': hashlib.sha256(path.read_bytes()).hexdigest(),

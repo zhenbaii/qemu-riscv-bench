@@ -77,8 +77,10 @@ class ConfigurationTests(unittest.TestCase):
                 config.read_yaml(path)
 
     def test_yaml_fixture_hashes_match_preserved_assembly(self):
-        for name, case in config.micro_definition('vsetvli')['cases'].items():
-            self.assertEqual(hashlib.sha256((config.HERE / 'vsetvli' / (name + '.S')).read_bytes()).hexdigest(),
+        record = config.documents()['vsetvli']
+        for case in record['definition']['cases'].values():
+            source_path = Path(record['path']).parent / case['source']['path']
+            self.assertEqual(hashlib.sha256(source_path.read_bytes()).hexdigest(),
                              case['source_sha256'])
         source = config.micro_definition('vsetivli')['source']
         self.assertEqual(hashlib.sha256((config.HERE / source['path']).read_bytes()).hexdigest(), source['sha256'])

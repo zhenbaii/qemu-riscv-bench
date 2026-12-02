@@ -24,7 +24,8 @@ from measurement import summarize
 from toolchain import sha256, write_json
 
 HERE = Path(__file__).resolve().parent
-DEFINITION = configuration.micro_definition('vsetvli')
+WORKLOAD_RECORD = configuration.documents()['vsetvli']
+DEFINITION = WORKLOAD_RECORD['definition']
 CPU = DEFINITION['cpu']
 CASES = DEFINITION['cases']
 MAX_ITERATIONS = (1 << 60) - 1
@@ -54,7 +55,7 @@ def build_inputs(names: list[str], output: Path, cross_cc: str) -> dict:
     objdump = build.executable(machine + '-objdump')
     inputs = {}
     for name in names:
-        source = HERE / 'vsetvli' / (name + '.S')
+        source = (Path(WORKLOAD_RECORD['path']).parent / CASES[name]['source']['path']).resolve()
         if sha256(source) != CASES[name]['source_sha256']:
             raise RuntimeError(f'Input source checksum mismatch: {source}')
         copy = directory / source.name
